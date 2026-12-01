@@ -31,6 +31,8 @@ jobs:
         run: npm ci
 
       - name: Build
+        env:
+          VITE_WS_URL: ${{ vars.VITE_WS_URL }}
         run: npm run build
 
       - name: Setup Pages

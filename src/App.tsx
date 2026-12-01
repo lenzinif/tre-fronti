@@ -148,7 +148,40 @@ export function HistoryPanel({
   </ol>;
 }
 
+const WS_STORAGE_KEY = 'tre-fronti:ws';
+
+function normalizeWsUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('https://')) return `wss://${trimmed.slice('https://'.length)}`;
+  if (trimmed.startsWith('http://')) return `ws://${trimmed.slice('http://'.length)}`;
+  if (trimmed.startsWith('wss://') || trimmed.startsWith('ws://')) return trimmed;
+  return `wss://${trimmed}`;
+}
+
 function getWsUrl(): string {
+  const param = new URLSearchParams(window.location.search).get('ws');
+  if (param && param.trim()) {
+    const normalized = normalizeWsUrl(param);
+    try {
+      window.sessionStorage.setItem(WS_STORAGE_KEY, normalized);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+    return normalized;
+  }
+
+  try {
+    const saved = window.sessionStorage.getItem(WS_STORAGE_KEY);
+    if (saved) return saved;
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+
+  const envUrl = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_WS_URL;
+  if (typeof envUrl === 'string' && envUrl.trim()) {
+    return normalizeWsUrl(envUrl);
+  }
+
   const isHttps = window.location.protocol === 'https:';
   const proto = isHttps ? 'wss:' : 'ws:';
   return `${proto}//${window.location.host}/ws`;
